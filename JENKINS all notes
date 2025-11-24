@@ -1,0 +1,959 @@
+---
+## **JENKINS **
+---
+### **Jenkins Overall Flow**
+
+**Flow:**
+`Developer → GitHub → Maven → SonarQube → Nexus → Tomcat → Mail / Notification`
+---
+### **What is Jenkins?**
+
+* Jenkins is an **open-source Continuous Integration (CI) tool**.
+* **Written in:** Java (cross-platform – works on Linux, Windows, macOS).
+* **Creator:** Kohsuke Kawaguchi (around 2004).
+* **Old name:** Hudson (renamed to Jenkins in 2011).
+---
+### **Advantages of Jenkins**
+
+* ✅ **Open source** & huge community support.
+* ✅ Simple **web-based GUI** → easy job configuration.
+* ✅ **1900+ plugins** (Git, Maven, Docker, Slack, etc.).
+* ✅ Portable across platforms (because it runs on Java).
+* ✅ Good documentation & articles available online.
+
+---
+
+### **Continuous Integration (CI)**
+
+* CI = Practice where **developers frequently push code** to a shared repo (GitHub/GitLab/Bitbucket).
+* Every push triggers:
+
+  * **Build**
+  * **Unit tests**
+  * **Basic quality checks**
+* Purpose:
+
+  * Early **bug detection**
+  * Fewer **merge conflicts**
+  * Always have a **buildable version** of the app.
+
+---
+
+### **Continuous Delivery (CD)**
+
+* Every successful CI build → **ready to deploy to production** via **one-click/manual approval**.
+* Pipeline:
+
+  * Code → Unit Tests → Integration/Acceptance Tests → **Manual Approval** → Deploy to Prod.
+* Used mostly for **client (external) projects** (Jio, Amazon, Flipkart, etc.).
+
+---
+
+### **Continuous Deployment**
+
+* Every successful build that passes all tests → **auto deployed to production** (no manual approval).
+* Entire pipeline is **fully automated**.
+* Common for **in-house/internal apps** (HR app, internal tools, org website, etc.).
+
+---
+
+### **What Jenkins Can Do?**
+
+* Integrate with **GitHub / GitLab / Bitbucket**.
+* Run **Maven/Gradle** builds.
+* Generate **test reports** (JUnit, etc.).
+* Push artifacts to **Nexus / JFrog / other repos**.
+* Deploy builds to **Tomcat / application servers / Kubernetes / cloud**.
+* Send **notifications** via Email / Slack / Teams, etc.
+
+---
+
+### **Popular CI Tools**
+
+* **Jenkins (Community)** – Open source.
+* **CloudBees Jenkins** – Enterprise.
+* **Bamboo** – Atlassian (paid).
+* **Travis CI** – Open source + paid.
+* **CircleCI** – Cloud CI.
+* **GitLab CI/CD** – Integrated with GitLab.
+* **TeamCity** – JetBrains, paid + free tier.
+
+> **NOTE:** Default Jenkins port: **8080**
+
+---
+
+## **Jenkins Installation (On Linux – RHEL / CentOS)**
+
+> Prerequisites:
+>
+> * EC2 / Linux server (recommended **t2.medium**)
+> * Java installed (e.g., **java-21-openjdk**)
+
+### **Step 1 – Become Root User**
+
+```bash
+sudo su -
+```
+
+---
+
+### **Step 2 – Basic Packages**
+
+```bash
+yum install wget tree -y
+```
+
+---
+
+### **Step 3 – Configure Jenkins Repo & Install**
+
+```bash
+sudo wget -O /etc/yum.repos.d/jenkins.repo \
+    https://pkg.jenkins.io/redhat-stable/jenkins.repo
+
+sudo rpm --import https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
+
+sudo yum upgrade
+
+# Required dependencies
+sudo yum install fontconfig java-21-openjdk -y
+sudo yum install jenkins -y
+
+sudo systemctl daemon-reload
+```
+
+---
+
+### **Step 4 – Enable & Start Jenkins**
+
+```bash
+sudo systemctl enable jenkins
+sudo systemctl start jenkins
+sudo systemctl status jenkins
+```
+
+---
+
+### **Step 5 – First Login**
+
+* Open browser:
+  `http://<JENKINS_SERVER_IP>:8080/`
+  (Security group lo **8080** port open cheyyali)
+
+* Get initial admin password:
+
+```bash
+cat /var/lib/jenkins/secrets/initialAdminPassword
+```
+
+* Paste password → **Continue** → **Install suggested plugins**.
+
+* Create first admin user:
+
+  * Username: `kkfunda`
+  * Password: `kkfunda`
+  * Full Name: `KK FUNDA`
+
+---
+
+## **Automating All Tasks with Jenkins**
+
+---
+
+### **Create First Freestyle Job**
+
+1. **Dashboard → New Item**
+
+2. Enter name: `jio-dev`
+
+3. Select **Freestyle project** → OK
+
+4. In **General → Description**: write small note.
+
+5. **Source Code Management → Git**
+
+   * Repository URL: GitHub repo URL
+   * If error → install git:
+
+   ```bash
+   yum install git -y
+   ```
+
+6. **Branches to build:**
+   `*/development`
+
+7. **Build → Add build step → Invoke top-level Maven targets**
+
+   * Goals: `clean package`
+
+8. Save and **Build Now**.
+
+---
+
+### **Where to Install Maven?**
+
+**Question:** Maven Linux lo separate ga install cheyalā? Lēda Jenkins server lo ne?
+
+**Answer:**
+
+* Real time lo **Jenkins server lo tools ga configure chesthāru**.
+* Advantage: multiple Maven versions (3.6, 3.8, 3.9…) ni Jenkins lo manage cheyyachu.
+
+---
+
+### **Configure Maven in Jenkins (Tool Section)**
+
+1. Jenkins Dashboard → **Manage Jenkins**
+2. **Tools** → Scroll to **Maven**
+3. Add Maven installation:
+
+   * Name: `maven-3.9.8`
+   * Version: select `3.9.8`
+4. Save.
+
+Then:
+
+* Open Job → **Configure**
+* Build step lo **Maven Version**: `maven-3.9.8` select cheyyali.
+* Save → **Build Now** → Build success.
+
+> Build artifact:
+> `/var/lib/jenkins/workspace/jio-dev/target/maven-web-application.war`
+
+---
+
+## **SonarQube + Jenkins Integration**
+
+1. SonarQube server URL: `http://<SONAR_IP>:9000`
+2. GitHub lo correct branch (`development`) select chesi:
+
+   * `pom.xml` lo `<properties>` lo sonar details add cheyyali:
+
+```xml
+<properties>
+    <sonar.host.url>http://3.110.105.157:9000</sonar.host.url>
+    <sonar.login>admin</sonar.login>
+    <sonar.password>kkfunda</sonar.password>
+</properties>
+```
+
+3. Jenkins job → Configure → Build goals ni update cheyyali:
+
+```text
+clean package sonar:sonar
+```
+
+4. Build job → SonarQube UI lo **Projects** tab lo project kanipistundi.
+
+---
+
+## **Nexus + Jenkins Integration**
+
+### **Step 1 – pom.xml lo Distribution Management**
+
+```xml
+<distributionManagement>
+    <repository>
+        <id>nexus</id>
+        <name>KK FUNDA Releases Nexus Repository</name>
+        <url>http://13.204.46.151:8081/repository/jio-release/</url>
+    </repository>
+
+    <snapshotRepository>
+        <id>nexus</id>
+        <name>KK FUNDA Snapshot Nexus Repository</name>
+        <url>http://13.204.46.151:8081/repository/jio-snapshot/</url>
+    </snapshotRepository>
+</distributionManagement>
+```
+
+---
+
+### **Step 2 – Nexus Credentials in Maven settings.xml**
+
+Maven Jenkins lo install ayyundi, kabatti **settings.xml** Jenkins tools path lo untundi:
+
+```bash
+find / -name settings.xml
+```
+
+Example path:
+
+```bash
+cd /var/lib/jenkins/tools/hudson.tasks.Maven_MavenInstallation/maven_3.9.9/conf/
+```
+
+Add:
+
+```xml
+<server>
+  <id>nexus</id>
+  <username>admin</username>
+  <password>password</password>
+</server>
+```
+
+---
+
+### **Step 3 – Jenkins Job Update**
+
+* Job → Configure → Build goals:
+
+```text
+clean deploy sonar:sonar
+```
+
+* Build → Artifacts Nexus lo upload avutāyi (snapshot / release repository).
+
+---
+
+## **Tomcat Integration (Deploy WAR from Jenkins)**
+
+### **Step 1 – Install Plugin**
+
+* Manage Jenkins → Manage Plugins → **Available**
+* Search: **Deploy to container**
+* Install & Restart.
+
+---
+
+### **Step 2 – Post Build Action**
+
+* Job → Configure → **Post-build Actions**:
+
+  * Select **Deploy war/ear to a container**
+  * WAR/EAR files:
+    `**/maven-web-application.war`
+  * Containers → **Add container → Tomcat 9**
+
+    * URL: `http://<TOMCAT_IP>:8080/`
+    * Add credentials (Tomcat user & password)
+
+* Save → Build Now
+
+Application URL:
+
+```text
+http://<TOMCAT_IP>:8080/maven-web-application
+```
+
+---
+
+## **Build Triggers**
+
+### **1. SCM Polling**
+
+* Jenkins job lo **Build Triggers → Poll SCM** enable.
+* Schedule example:
+
+```text
+H/5 * * * *
+```
+
+* Every 5 minutes ki Git repo check chestundi.
+* New commit unte build trigger avthundi.
+
+---
+
+### **2. Periodic Builds**
+
+* Time-based schedule (even if code change lekapoina).
+* Example (daily night 2 AM):
+
+```text
+0 2 * * *
+```
+
+---
+
+### **3. GitHub Webhook**
+
+* Jenkins URL:
+  `http://<JENKINS_IP>:8080/github-webhook/`
+
+* GitHub Repo → Settings → Webhooks → Add:
+
+  * Payload URL: Jenkins webhook URL
+  * Content type: `application/json`
+  * Events: “Just the push event”
+
+> Advantage: GitHub directly Jenkins ki notify chestundi → immediate build trigger.
+
+---
+
+## **Code Coverage – JaCoCo**
+
+* **Tool:** JaCoCo (Java code coverage).
+* Target: **80% coverage** (common standard).
+
+Flow:
+
+1. Maven lo JaCoCo plugin add cheyyali.
+2. Jenkins lo JaCoCo plugin install cheyyali.
+3. Build taruvata coverage report generate avthundi.
+4. Coverage 80% kanna thakkuva unte → build fail chesi deployment stop cheyyachu.
+
+---
+
+## **Important Jenkins Plugins (Real-Time Useful)**
+
+* **Deploy to container** – WAR/EAR to Tomcat deploy cheyadaniki.
+* **Maven Integration** – Maven project support & tool config.
+* **SafeRestart** – Jenkins UI nundi restart/safeRestart URLs.
+* **Next Build Number** – Custom build number set cheyadaniki.
+* **JaCoCo** – Code coverage integration.
+* **SSH Agent** – SSH keys-based operations (pipelines).
+* **Audit Trail** – Jenkins activity audit logs (who did what).
+* **Slack Notification** – Slack ki build status send cheyadaniki.
+* **ThinBackup** – Jenkins backup plugin.
+* **Role-based Authorization Strategy** – Role-based security.
+
+---
+
+## **Audit Trail Setup (Activity Tracking)**
+
+1. Install **Audit Trail** plugin.
+2. Manage Jenkins → System → **Audit Trail** section:
+
+   * Log file: `/var/lib/jenkins/audit-trail.log`
+   * Max size: `20` MB
+   * Log file count: `5`
+3. Tail logs:
+
+```bash
+cd /var/lib/jenkins
+tail -f audit-trail.log.0
+```
+
+---
+
+## **Build Name Customization**
+
+* Plugin: **Build Name and Description Setter**
+* Job → Configure → **Build Environment**
+
+  * Enable: *Set Build Name*
+  * Pattern: `jio-dev-#${BUILD_NUMBER}`
+
+---
+
+## **Build With Parameters (Branch Selection)**
+
+1. Job → Configure → **General**
+2. Tick: **This project is parameterized**
+3. Add → **Choice Parameter**
+
+   * Name: `BranchNames`
+   * Choices:
+
+     ```text
+     main
+     dev
+     qa
+     ```
+4. SCM → Branches to build:
+   `*/${BranchNames}`
+
+---
+
+## **Slack Integration (Notifications)**
+
+1. Create Slack workspace & channel (e.g., `#jio-devops`).
+2. In Slack:
+
+   * Apps → **Jenkins CI** → Add → Select channel.
+3. Jenkins:
+
+   * Install **Slack Notification** plugin.
+   * Manage Jenkins → Configure System → Slack:
+
+     * Workspace: `kkfunda`
+     * Credentials: Slack secret token.
+     * Default channel: `#jio`
+     * Click **Test Connection** → Save.
+4. Job → Configure → **Post build actions** → Slack Notifications:
+
+   * Select: On success / failure / always, etc.
+
+---
+
+## **Jenkins Security & Users**
+
+* Jenkins user data file:
+  `/var/lib/jenkins/users/users.xml`
+
+### **Create User**
+
+* Manage Jenkins → Manage Users → **Create User**
+
+Example:
+
+* Username: `prasanth`
+* Password: `kkfunda`
+* Full Name: `Prasanth`
+
+> By default, everybody may get more permissions → we must restrict.
+
+---
+
+### **Role-Based Authorization (Recommended)**
+
+1. Install plugin: **Role-based Authorization Strategy**.
+2. Manage Jenkins → Configure Global Security:
+
+   * Authorization: **Project-based Matrix** (or Role-based).
+3. Create roles:
+
+   * `admin` – full access.
+   * `devops` – jobs read/build/configure.
+   * `developer` – read + build only.
+4. Assign users to roles accordingly.
+
+---
+
+## **Multibranch Pipeline – Overview**
+
+* Automatically creates pipelines for **each branch** in a repo.
+* Each branch must contain a `Jenkinsfile`.
+
+### **Setup Steps**
+
+1. Dashboard → **New Item → Multibranch Pipeline**
+2. Branch Sources → **Git**
+
+   * Repo URL: `https://github.com/...`
+   * Credentials (if required).
+3. Configure **Build strategies / Branch discovery**.
+4. Jenkins will:
+
+   * Scan repository.
+   * Create a job per branch that has a `Jenkinsfile`.
+
+---
+
+## **Jenkins Backup – Summary**
+
+### **What to Backup?**
+
+From **JENKINS_HOME** (`/var/lib/jenkins`):
+
+* `jobs/` – job configs & build history.
+* `users/` – user info.
+* `plugins/` – installed plugins.
+* `secrets/` – credentials & secret keys.
+* `config.xml` – global config.
+* `nodes/` – agent configs.
+
+---
+
+### **Manual Backup**
+
+```bash
+sudo systemctl stop jenkins
+
+sudo cp -r /var/lib/jenkins /backup/jenkins_backup_$(date +%F)
+
+sudo tar -czvf /backup/jenkins_backup_$(date +%F).tar.gz /backup/jenkins_backup_$(date +%F)
+
+sudo systemctl start jenkins
+```
+
+---
+
+### **Backup via Jenkins Job (Automated)**
+
+Sample script:
+
+```bash
+#!/bin/bash
+BACKUP_DIR="/backup/jenkins_auto_backup_$(date +%F)"
+sudo mkdir -p $BACKUP_DIR
+sudo cp -r /var/lib/jenkins/* $BACKUP_DIR
+sudo tar -czvf $BACKUP_DIR.tar.gz $BACKUP_DIR
+sudo rm -rf $BACKUP_DIR
+```
+
+Grant sudo rights (visudo):
+
+```text
+jenkins ALL=(ALL) NOPASSWD: /bin/mkdir, /bin/cp, /bin/tar, /bin/rm
+```
+
+---
+
+## **Shared Libraries in Jenkins**
+
+**Definition:**
+Reusable **common pipeline code** (Groovy) maintained in a separate Git repo → used by multiple Jenkins pipelines.
+
+---
+
+### **Shared Library Repo Structure Example**
+
+```text
+my-shared-library/
+├── vars/
+│   └── myUtils.groovy
+├── src/
+│   └── com/
+│       └── example/
+│           └── MyClass.groovy
+└── resources/
+    └── config/
+        └── myConfig.json
+```
+
+**vars/myUtils.groovy**
+
+```groovy
+def call(String name) {
+    echo "Hello, ${name}!"
+}
+```
+
+**src/com/example/MyClass.groovy**
+
+```groovy
+package com.example
+
+class MyClass {
+    static void greet(String name) {
+        echo "Hello, ${name}!"
+    }
+}
+```
+
+---
+
+### **Configure Shared Library in Jenkins**
+
+* Jenkins Dashboard → **Manage Jenkins → System**
+* Search **Global Pipeline Libraries**
+
+  * Name: `SharedLibKKFunda`
+  * Default version: `main`
+  * SCM: Git
+  * Repo URL: `https://github.com/kkdevopsb6/Sharedlib-kkfunda.git`
+  * Credentials if private.
+
+Save.
+
+---
+
+### **Use Shared Library in Pipeline**
+
+```groovy
+@Library('SharedLibKKFunda') _
+
+pipeline {
+    agent any
+    tools { maven "maven-3.9.9" }
+
+    stages {
+        stage('Git Checkout') {
+            steps {
+                git branch: 'development', url: 'https://github.com/kkdevopsb5/maven-webapplication-project-kkfunda.git'
+            }
+        }
+
+        stage('Compile') {
+            steps {
+                sh "mvn clean compile"
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh "mvn package"
+            }
+        }
+
+        stage('SonarQube Report') {
+            steps {
+                sh "mvn sonar:sonar"
+            }
+        }
+
+        stage('Deploy to Nexus') {
+            steps {
+                sh "mvn deploy"
+            }
+        }
+
+        stage('Deploy to Tomcat') {
+            steps {
+                sh """
+                    curl -u kk:password \\
+                    --upload-file target/maven-web-application.war \\
+                    "http://3.109.2.100:9090/manager/text/deploy?path=/maven-web-application&update=true"
+                """
+            }
+        }
+    }
+
+    post {
+        success {
+            script { sendSlackNotifications(currentBuild.result) }
+        }
+        failure {
+            script { sendSlackNotifications(currentBuild.result) }
+        }
+    }
+}
+```
+
+**Multiple Libraries Example:**
+
+```groovy
+@Library(['my-shared-library', 'otherlib@abc1234', 'thirdlibName']) _
+```
+
+---
+
+# **JENKINS – COMMANDS QUICK REFERENCE (STEP 2)**
+
+> Below anni important commands, each ki oka line usage – Xerox ki ready.
+
+---
+
+### **System & User**
+
+```bash
+sudo su -
+# Root user ki switch avvadaniki
+```
+
+```bash
+yum install wget tree -y
+# Download tools + directory tree command install cheyadaniki
+```
+
+```bash
+yum install git -y
+# Git client install cheyadaniki
+```
+
+```bash
+yum install fontconfig java-21-openjdk -y
+# Jenkins ki kavalsina Java & font dependencies install cheyadaniki
+```
+
+```bash
+sudo wget -O /etc/yum.repos.d/jenkins.repo https://pkg.jenkins.io/redhat-stable/jenkins.repo
+# Jenkins yum repo config file download cheyadaniki
+```
+
+```bash
+sudo rpm --import https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
+# Jenkins repo GPG key import cheyadaniki
+```
+
+```bash
+sudo yum upgrade
+# System packages upgrade cheyadaniki
+```
+
+```bash
+sudo yum install jenkins -y
+# Jenkins package install cheyadaniki
+```
+
+```bash
+sudo systemctl daemon-reload
+# Systemd services config update cheyadaniki
+```
+
+```bash
+sudo systemctl enable jenkins
+# Jenkins boot time lo auto-start avvadaniki enable cheyadaniki
+```
+
+```bash
+sudo systemctl start jenkins
+# Jenkins service start cheyadaniki
+```
+
+```bash
+sudo systemctl status jenkins
+# Jenkins service status chudadaniki
+```
+
+```bash
+cat /var/lib/jenkins/secrets/initialAdminPassword
+# First time Jenkins admin password chudadaniki
+```
+
+```bash
+find / -name settings.xml
+# Maven settings.xml file ekkada undo search cheyadaniki
+```
+
+```bash
+cd /var/lib/jenkins
+# Jenkins home directory ki velladaniki
+```
+
+```bash
+cd /var/lib/jenkins/workspace/jio-dev/target/
+# Jenkins job build artifacts (WAR) path ki velladaniki
+```
+
+```bash
+cd /var/lib/jenkins/users/
+# Jenkins users related files chudadaniki
+```
+
+```bash
+cd /var/lib/jenkins/jobs/
+# Jenkins job configurations and history locations ki velladaniki
+```
+
+```bash
+cd /var/lib/jenkins/tools/hudson.tasks.Maven_MavenInstallation/
+# Maven tools Jenkins lo install ayye location ki velladaniki
+```
+
+---
+
+### **Maven Commands (CI/CD Pipeline)**
+
+```bash
+mvn -version
+# Maven version verify cheyadaniki
+```
+
+```bash
+mvn clean
+# Target folder clean cheyadaniki (previous build files remove cheyadaniki)
+```
+
+```bash
+mvn clean compile
+# Code clean chesi, compile cheyadaniki
+```
+
+```bash
+mvn clean package
+# Clean + compile + unit tests run chesi jar/war generate cheyadaniki
+```
+
+```bash
+mvn test
+# Unit test cases run cheyadaniki
+```
+
+```bash
+mvn sonar:sonar
+# SonarQube code analysis report generate cheyadaniki
+```
+
+```bash
+mvn clean package sonar:sonar
+# Clean build + SonarQube scan okesari run cheyadaniki
+```
+
+```bash
+mvn deploy
+# Maven remote repository (Nexus) ki artifact upload cheyadaniki
+```
+
+```bash
+mvn clean deploy sonar:sonar
+# Clean build + deploy to Nexus + SonarQube scan cheyadaniki
+```
+
+```bash
+mvn clean install
+# Local Maven repo lo artifact install cheyadaniki
+```
+
+---
+
+### **Nexus / Sonar / Tomcat Related**
+
+```bash
+curl -u kk:password --upload-file target/maven-web-application.war "http://<TOMCAT_IP>:8080/manager/text/deploy?path=/maven-web-application&update=true"
+# WAR file ni Tomcat ki deploy cheyadaniki (curl dwara)
+```
+
+```bash
+http://<JENKINS_IP>:8080/
+# Jenkins UI access cheyadaniki browser URL
+```
+
+```bash
+http://<SONAR_IP>:9000/
+# SonarQube UI open cheyadaniki
+```
+
+```bash
+http://<NEXUS_IP>:8081/
+# Nexus Repository Manager UI ki access cheyadaniki
+```
+
+```bash
+http://<JENKINS_IP>:8080/github-webhook/
+# GitHub webhook Jenkins endpoint (push events kosam)
+```
+
+```bash
+http://<JENKINS_IP>:8080/restart
+# Jenkins restart cheyadaniki (safeRestart plugin unte use avuthundi)
+```
+
+```bash
+http://<JENKINS_IP>:8080/safeRestart
+# Current running jobs ayipoyaka Jenkins restart cheyadaniki
+```
+
+---
+
+### **Backup Commands**
+
+```bash
+sudo systemctl stop jenkins
+# Backup mundu Jenkins safe ga stop cheyadaniki
+```
+
+```bash
+sudo cp -r /var/lib/jenkins /backup/jenkins_backup_$(date +%F)
+# Jenkins home directory full backup copy create cheyadaniki
+```
+
+```bash
+sudo tar -czvf /backup/jenkins_backup_$(date +%F).tar.gz /backup/jenkins_backup_$(date +%F)
+# Backup directory ni tar.gz format lo compress cheyadaniki
+```
+
+```bash
+sudo systemctl start jenkins
+# Backup taruvata Jenkins malli start cheyadaniki
+```
+
+```bash
+sudo chown -R jenkins:jenkins /var/lib/jenkins
+# Restore chesina taruvata correct ownership set cheyadaniki
+```
+
+---
+
+### **Audit Trail & Logs**
+
+```bash
+cd /var/lib/jenkins
+# Audit log file location ki velladaniki
+```
+
+```bash
+tail -f audit-trail.log.0
+# Jenkins activity live ga monitor cheyadaniki
+```
+
+---
+
+### **Slack / Notifications (Concept)**
+
+* `slackSend(color: "#00FF00", message: summary, channel: "#jio-devteam")`
+  → Pipeline lo Slack ki message pampadaniki use chestaru (Groovy, not shell).
+
+---
